@@ -34,7 +34,7 @@ jobs:
         run: |
           
       - name: Clone LASER project
-        run: |
+     
           git clone https://github.com/liblaser/LaserMediaPlayer.git LaserMediaPlayer
           cd LaserMediaPlayer
           git submodule update --init --remote
