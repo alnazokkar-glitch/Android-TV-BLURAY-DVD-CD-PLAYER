@@ -76,6 +76,49 @@ jobs:
           find . -name "laser.h" -exec sh -c \
             'echo "----- $1 -----"; grep -n -C 4 "laser_unit_ready" "$1" || true' _ {} \;
 
+      - name: Pin liblaser to compatible commit
+        working-directory: LaserMediaPlayer/external/vlc
+        run: |
+          cat > contrib/src/laser/rules.make <<'EOF'
+          # LASER
+          LASER_VERSION := 0.4.0
+          LASER_COMMIT := b439fc0fc98df7acde9e774740759e554fdffb10
+
+          LASER_URL := https://github.com/liblaser/liblaser/archive/$(LASER_COMMIT).tar.gz
+
+          ifdef BUILD_DISCS
+          ifdef HAVE_ANDROID
+          PKGS += laser
+          endif
+          endif
+          ifeq ($(call need_pkg,"liblaser >= 0.4.0"),)
+          PKGS_FOUND += laser
+          endif
+
+          $(TARBALLS)/liblaser-$(LASER_COMMIT).tar.gz:
+          	$(call download,$(LASER_URL))
+
+          .sum-laser: liblaser-$(LASER_COMMIT).tar.gz
+
+          laser: liblaser-$(LASER_COMMIT).tar.gz .sum-laser
+          	$(UNPACK)
+          	$(MOVE)
+
+          .laser: laser crossfile.meson
+          	$(MESONCLEAN)
+          	$(MESON)
+          	+$(MESONBUILD)
+          	touch $@
+          EOF
+
+          cat > contrib/src/laser/SHA512SUMS <<'EOF'
+          3629828e1583f72fb11a2694ec0a2d48e2d4c4a67152d509125d418cb2098dec269bbdb843ea5f4449c83343ea92dbdbecd3fa12bb14781eead6752e35120e42  liblaser-b439fc0fc98df7acde9e774740759e554fdffb10.tar.gz
+          EOF
+
+          echo "Updated liblaser source pin:"
+          grep -n "LASER_COMMIT\|LASER_URL" contrib/src/laser/rules.make
+          cat contrib/src/laser/SHA512SUMS
+
       - name: Build LibVLC
         working-directory: LaserMediaPlayer
         run: |
