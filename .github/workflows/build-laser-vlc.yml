@@ -39,13 +39,23 @@ jobs:
         run: |
           git clone https://github.com/liblaser/LaserMediaPlayer.git
           cd LaserMediaPlayer
+
           git submodule sync --recursive
-          git submodule update --init --remote --recursive
+
+          if ! git submodule update --init --recursive; then
+            echo "Pinned submodule commit unavailable."
+            echo "Trying remote submodule branches..."
+            git submodule update --init --remote --recursive
+          fi
+
+          echo "Submodule versions:"
+          git submodule status --recursive
 
       - name: Check laser_unit_ready declaration
         working-directory: LaserMediaPlayer
         run: |
           echo "Checking laser_unit_ready declaration and implementation..."
+
           grep -RIn "laser_unit_ready" . \
             --include="*.h" \
             --include="*.c" \
@@ -58,9 +68,11 @@ jobs:
         working-directory: LaserMediaPlayer
         run: |
           echo "Checking JNI source..."
+
           sed -n '1,130p' external/libvlcjni/libvlc/jni/laser-jni.c
 
           echo "Checking LASER headers..."
+
           find . -name "laser.h" -exec sh -c \
             'echo "----- $1 -----"; grep -n -C 4 "laser_unit_ready" "$1" || true' _ {} \;
 
