@@ -1,0 +1,58 @@
+name: Build LASER LibVLC
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager "ndk;28.2.13676358"
+          echo "ANDROID_SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            autoconf automake autopoint \
+            libtool libtool-bin gettext \
+            pkg-config cmake meson ninja-build \
+            nasm ant bison flex gperf ragel \
+            python3 build-essential git unzip curl \
+            patch protobuf-compiler subversion wget
+
+      - name: Clone LASER Media Player
+        run: |
+          git clone https://github.com/liblaser/LaserMediaPlayer.git
+          cd LaserMediaPlayer
+          git submodule sync --recursive
+          git submodule update --init --remote --recursive
+
+      - name: Build LibVLC
+        working-directory: LaserMediaPlayer
+        run: |
+          chmod +x external/build-libvlc.sh
+          ./external/build-libvlc.sh -a arm64
+
+      - name: Upload LibVLC
+        uses: actions/upload-artifact@v4
+        with:
+          name: LASER-LibVLC-ARM64
+          path: |
+            LaserMediaPlayer/app/libs/libvlc-release.aar
+            LaserMediaPlayer/app/src/main/assets/bdj/
+          if-no-files-found: error
