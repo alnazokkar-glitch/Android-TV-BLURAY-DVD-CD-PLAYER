@@ -42,6 +42,28 @@ jobs:
           git submodule sync --recursive
           git submodule update --init --remote --recursive
 
+      - name: Check laser_unit_ready declaration
+        working-directory: LaserMediaPlayer
+        run: |
+          echo "Checking laser_unit_ready declaration and implementation..."
+          grep -RIn "laser_unit_ready" . \
+            --include="*.h" \
+            --include="*.c" \
+            --include="*.cpp" || true
+
+          echo "Checking laser.h files..."
+          find . -name "laser.h" -print
+
+      - name: Diagnose LASER API
+        working-directory: LaserMediaPlayer
+        run: |
+          echo "Checking JNI source..."
+          sed -n '1,130p' external/libvlcjni/libvlc/jni/laser-jni.c
+
+          echo "Checking LASER headers..."
+          find . -name "laser.h" -exec sh -c \
+            'echo "----- $1 -----"; grep -n -C 4 "laser_unit_ready" "$1" || true' _ {} \;
+
       - name: Build LibVLC
         working-directory: LaserMediaPlayer
         run: |
