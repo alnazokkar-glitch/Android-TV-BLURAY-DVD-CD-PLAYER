@@ -229,7 +229,7 @@ class PlayerOverlay(private val act: Activity, private val root: FrameLayout, pr
         val buttonScroll = HorizontalScrollView(act).apply {
             isHorizontalScrollBarEnabled = false
             isFillViewport = false
-            addView(row, HorizontalScrollView.LayoutParams(-2, -2))
+            addView(row, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         panel.addView(buttonScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
 
