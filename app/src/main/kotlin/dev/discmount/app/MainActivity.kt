@@ -2,7 +2,7 @@
 // Copyright (C) 2025-2026 DiscMount contributors
 
 package dev.discmount.app
-
+import android.view.ViewGroup.LayoutParams
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
