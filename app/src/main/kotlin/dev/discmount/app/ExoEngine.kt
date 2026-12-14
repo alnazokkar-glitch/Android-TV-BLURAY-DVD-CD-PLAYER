@@ -143,9 +143,8 @@ class StreamProbe {
         get() = spsPids.any { it in rpuPids }
 
     val dolbyVisionDual: Boolean
-        get() = spsPids.any { sps ->
-            rpuPids.any { rpu -> rpu != sps }
-        }
+        get() = !dolbyVision &&
+            rpuPids.any { it !in spsPids }
 
     @Synchronized
     fun feed(pos: Long, b: ByteArray, off: Int, len: Int) {
@@ -169,32 +168,43 @@ class StreamProbe {
         }
     }
 
+    /**
+     * تشخیص MPEG-TS و Blu-ray M2TS.
+     *
+     * در TS معمولی، sync byte در ابتدای بسته است.
+     * در M2TS چهار بایت header قبل از sync byte قرار دارد.
+     */
     private fun detectPacketLayout(
         pos: Long,
         b: ByteArray,
         off: Int,
         len: Int
     ) {
-        if (len < 384) return
+        if (len < 400) return
 
         val end = off + len
+        val limit = minOf(end - 197, off + 384)
 
-        for (i in off until minOf(end - 384, off + 384)) {
-            if ((b[i].toInt() and 0xFF) != 0x47) continue
+        for (i in off until limit) {
 
-            if (i + 188 < end &&
+            // MPEG-TS: دو sync byte با فاصلهٔ 188 بایت.
+            if (
+                (b[i].toInt() and 0xFF) == 0x47 &&
                 (b[i + 188].toInt() and 0xFF) == 0x47
             ) {
                 stride = 188
-                syncMod = ((pos + (i - off)) % 188).toInt()
+                syncMod = ((pos + (i - off)) % 188L).toInt()
                 return
             }
 
-            if (i + 192 < end &&
-                (b[i + 192].toInt() and 0xFF) == 0x47
+            // Blu-ray M2TS: چهار بایت header و سپس بستهٔ TS.
+            if (
+                i + 196 < end &&
+                (b[i + 4].toInt() and 0xFF) == 0x47 &&
+                (b[i + 196].toInt() and 0xFF) == 0x47
             ) {
                 stride = 192
-                syncMod = ((pos + (i - off)) % 192).toInt()
+                syncMod = ((pos + (i + 4 - off)) % 192L).toInt()
                 return
             }
         }
