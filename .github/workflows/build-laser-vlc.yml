@@ -32,12 +32,13 @@ jobs:
 
       - name: Install Android NDK
         run: |
-          sdkmanager "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "ndk;28.2.13676358"
-
-            - name: Clone LASER project
+          
+      - name: Clone LASER project
         run: |
+          git clone https://github.com/liblaser/LaserMediaPlayer.git LaserMediaPlayer
+          cd LaserMediaPlayer
+          git submodule update --init --remote
+
           git clone https://github.com/liblaser/LaserMediaPlayer.git
           export ANDROID_NDK="$ANDROID_HOME/ndk/28.2.13676358"
           chmod +x external/build-libvlc.sh
