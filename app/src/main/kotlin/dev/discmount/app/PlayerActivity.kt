@@ -569,7 +569,7 @@ class PlayerActivity : Activity() {
                     "audio_summary",
                     salida,
                     tracks.joinToString(" | ") { it.name },
-                    selected?.id ?: ""
+                    selected?.name?.takeIf { it.isNotBlank() } ?: selected?.id ?: ""
                 )
             },
             8000
@@ -728,9 +728,11 @@ class PlayerActivity : Activity() {
             }
         } else {
             val mp = player
+            val tracks = mp?.getTracks(IMedia.Track.Type.Text).orEmpty()
 
-            if (mp != null) {
-                val tracks = mp.getTracks(IMedia.Track.Type.Text)
+            if (mp == null || tracks.isEmpty()) {
+                items += PlayerOverlay.Item(I18n.t("no_subs"), false, false) {}
+            } else {
                 val selected = mp.getSelectedTrack(IMedia.Track.Type.Text)
 
                 items += PlayerOverlay.Item(
@@ -745,10 +747,6 @@ class PlayerActivity : Activity() {
                         mp.selectTrack(t.id)
                     }
                 }
-            }
-
-            if (items.isEmpty()) {
-                items += PlayerOverlay.Item(I18n.t("no_subs"), false, false) {}
             }
         }
 
