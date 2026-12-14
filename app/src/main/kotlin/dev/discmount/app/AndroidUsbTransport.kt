@@ -26,7 +26,7 @@ class AndroidUsbTransport(
         var total = 0
         while (total < len) {
             val n = conn.bulkTransfer(outEp, src, off + total, minOf(CHUNK, len - total), timeoutMs)
-            if (n < 0) return if (total > 0) total else -1
+            if (n <= 0) return if (total > 0) total else -1
             total += n
         }
         return total
