@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2025-2026 DiscMount contributors
-import android.view.ViewGroup.LayoutParams
 package dev.discmount.app
+
 import android.view.ViewGroup.LayoutParams
 import android.app.Activity
 import android.app.PendingIntent
