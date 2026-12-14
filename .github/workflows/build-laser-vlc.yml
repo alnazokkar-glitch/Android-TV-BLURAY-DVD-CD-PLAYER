@@ -67,7 +67,7 @@ jobs:
           echo "VLC commit:"
           git -C external/vlc log -1 --oneline
 
-          test -f external/vlc/contrib/src/laser/rules.make
+          test -f external/vlc/contrib/src/laser/rules.mak
 
       - name: Check laser_unit_ready declaration
         working-directory: LaserMediaPlayer
@@ -136,7 +136,7 @@ jobs:
           printf '%s  %s\n' "$HASH" "$ARCHIVE" \
             > contrib/src/laser/SHA512SUMS
 
-          cat > contrib/src/laser/rules.make <<'EOF'
+          cat > contrib/src/laser/rules.mak <<'EOF'
           # LASER
           LASER_VERSION := 0.4.0
           LASER_COMMIT := b439fc0
@@ -175,7 +175,7 @@ jobs:
           cat contrib/src/laser/SHA512SUMS
 
           echo "LASER rules:"
-          cat contrib/src/laser/rules.make
+          cat contrib/src/laser/rules.mak
 
       - name: Build LibVLC
         working-directory: LaserMediaPlayer
