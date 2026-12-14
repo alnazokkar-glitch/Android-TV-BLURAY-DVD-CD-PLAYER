@@ -2,7 +2,7 @@
 // Copyright (C) 2025-2026 DiscMount contributors
 package dev.discmount.app
 
-import android.view.ViewGroup.LayoutParams
+
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -116,7 +116,7 @@ class MainActivity : Activity() {
         }
         val buttonScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = true
-            addView(buttons, HorizontalScrollView.LayoutParams(-2, -2))
+            addView(buttons, android.view.ViewGroup.LayoutParams(-2, -2))
         }
         root.addView(header); root.addView(buttonScroll, LinearLayout.LayoutParams(-1, -2)); root.addView(pathView)
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
