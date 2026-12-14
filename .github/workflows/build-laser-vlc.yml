@@ -41,12 +41,7 @@ jobs:
           cd LaserMediaPlayer
 
           git submodule sync --recursive
-
-          if ! git submodule update --init --recursive; then
-            echo "Pinned submodule commit unavailable."
-            echo "Trying remote submodule branches..."
-            git submodule update --init --remote --recursive
-          fi
+          git submodule update --init --recursive
 
           echo "Submodule versions:"
           git submodule status --recursive
@@ -84,7 +79,7 @@ jobs:
           LASER_VERSION := 0.4.0
           LASER_COMMIT := b439fc0fc98df7acde9e774740759e554fdffb10
 
-          LASER_URL := https://github.com/liblaser/liblaser/archive/$(LASER_COMMIT).tar.gz
+          LASER_URL := https://codeload.github.com/liblaser/liblaser/tar.gz/$(LASER_COMMIT)
 
           ifdef BUILD_DISCS
           ifdef HAVE_ANDROID
