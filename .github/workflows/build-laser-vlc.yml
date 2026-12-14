@@ -41,12 +41,7 @@ jobs:
           cd LaserMediaPlayer
 
           git submodule sync --recursive
-
-          if ! git submodule update --init --recursive; then
-            echo "Pinned submodule commit unavailable."
-            echo "Trying remote submodule branches..."
-            git submodule update --init --remote --recursive
-          fi
+          git submodule update --init --recursive
 
           echo "Submodule versions:"
           git submodule status --recursive
@@ -68,21 +63,50 @@ jobs:
         working-directory: LaserMediaPlayer
         run: |
           echo "Checking JNI source..."
-
           sed -n '1,130p' external/libvlcjni/libvlc/jni/laser-jni.c
 
           echo "Checking LASER headers..."
-
           find . -name "laser.h" -exec sh -c \
             'echo "----- $1 -----"; grep -n -C 4 "laser_unit_ready" "$1" || true' _ {} \;
 
-      - name: Pin liblaser to compatible commit
+      - name: Prepare liblaser with submodules
         working-directory: LaserMediaPlayer/external/vlc
         run: |
-          cat > contrib/src/laser/rules.mak <<'EOF'
+          set -euo pipefail
+
+          COMMIT=b439fc0
+          TMP_ROOT="$(mktemp -d)"
+          SRC="$TMP_ROOT/liblaser-$COMMIT"
+
+          echo "Cloning liblaser..."
+          git clone https://github.com/liblaser/liblaser.git "$SRC"
+
+          git -C "$SRC" checkout "$COMMIT"
+          git -C "$SRC" submodule sync --recursive
+          git -C "$SRC" submodule update --init --recursive
+
+          echo "Checking required submodules..."
+          test -d "$SRC/contrib/libusb/libusb"
+          test -d "$SRC/contrib/libudfread/src"
+
+          echo "Both submodules are present."
+
+          mkdir -p contrib/tarballs
+
+          ARCHIVE="liblaser-$COMMIT.tar.gz"
+
+          tar --exclude='.git' \
+            -czf "contrib/tarballs/$ARCHIVE" \
+            -C "$TMP_ROOT" "liblaser-$COMMIT"
+
+          sha512sum "contrib/tarballs/$ARCHIVE" \
+            | awk '{print $1 "  '"$ARCHIVE"'"}' \
+            > contrib/src/laser/SHA512SUMS
+
+          cat > contrib/src/laser/rules.make <<'EOF'
           # LASER
           LASER_VERSION := 0.4.0
-          LASER_COMMIT := b439fc0fc98df7acde9e774740759e554fdffb10
+          LASER_COMMIT := b439fc0
 
           LASER_URL := https://codeload.github.com/liblaser/liblaser/tar.gz/$(LASER_COMMIT)
 
@@ -112,16 +136,14 @@ jobs:
           	touch $@
           EOF
 
-          cat > contrib/src/laser/SHA512SUMS <<'EOF'
-          3629828e1583f72fb11a2694ec0a2d48e2d4c4a67152d509125d418cb2098dec269bbdb843ea5f4449c83343ea92dbdbecd3fa12bb14781eead6752e35120e42  liblaser-b439fc0fc98df7acde9e774740759e554fdffb10.tar.gz
-          EOF
+          echo "Prepared archive:"
+          ls -lh "contrib/tarballs/$ARCHIVE"
 
-          echo "Checking LASER rules file:"
-          test -f contrib/src/laser/rules.mak
-          grep -n "LASER_COMMIT\|LASER_URL" contrib/src/laser/rules.mak
-
-          echo "Checking checksum file:"
+          echo "Generated checksum:"
           cat contrib/src/laser/SHA512SUMS
+
+          echo "Updated LASER rules:"
+          grep -n "LASER_COMMIT\|LASER_URL" contrib/src/laser/rules.make
 
       - name: Build LibVLC
         working-directory: LaserMediaPlayer
