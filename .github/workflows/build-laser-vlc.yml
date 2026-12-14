@@ -117,11 +117,15 @@ jobs:
             -C "$TMP_ROOT" "liblaser-$COMMIT"
 
           echo "Verifying archive..."
-          tar -tzf "$ARCHIVE_PATH" | grep -q \
-            "liblaser-$COMMIT/contrib/libusb/libusb"
+          tar -tzf "$ARCHIVE_PATH" > "$TMP_ROOT/archive-list.txt"
 
-          tar -tzf "$ARCHIVE_PATH" | grep -q \
-            "liblaser-$COMMIT/contrib/libudfread/src"
+          grep -Fq \
+            "liblaser-$COMMIT/contrib/libusb/libusb" \
+            "$TMP_ROOT/archive-list.txt"
+
+          grep -Fq \
+            "liblaser-$COMMIT/contrib/libudfread/src" \
+            "$TMP_ROOT/archive-list.txt"
 
           HASH=$(sha512sum "$ARCHIVE_PATH" | cut -d' ' -f1)
 
