@@ -9,6 +9,7 @@ on:
     paths:
       - 'app/**'
       - 'core/**'
+      - 'tools/**'
       - '*.gradle.kts'
       - 'gradle/**'
       - '.github/workflows/build-apk.yml'
@@ -58,6 +59,7 @@ jobs:
           RUN_ID="$(gh run list \
             --repo "$GITHUB_REPOSITORY" \
             --workflow build-laser-vlc.yml \
+            --branch main \
             --status success \
             --limit 1 \
             --json databaseId \
