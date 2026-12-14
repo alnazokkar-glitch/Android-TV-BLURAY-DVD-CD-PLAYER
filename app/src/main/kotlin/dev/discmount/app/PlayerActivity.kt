@@ -528,6 +528,11 @@ class PlayerActivity : Activity() {
         override fun openVideo() = openVideoMenu()
         override fun openSpeed() = openSpeedMenu()
         override fun openInfo() = openInfoPanel()
+        override fun stopPlayback() { finish() }
+        override fun ejectDisc() {
+            ejectRequestedAfterClose = true
+            finish()
+        }
     }
 
     private fun openAudioMenu() {
@@ -744,6 +749,7 @@ class PlayerActivity : Activity() {
     }
 
     companion object {
+        @Volatile var ejectRequestedAfterClose: Boolean = false
         const val BD_MAIN = "bd:main"
         const val EXTRA_PATH = "path"
         const val EXTRA_PLAYLIST = "playlist"

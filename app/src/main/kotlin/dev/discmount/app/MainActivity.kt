@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
@@ -113,7 +114,11 @@ class MainActivity : Activity() {
             setOnItemClickListener { _, _, pos, _ -> onEntryClick(entries[pos]) }
             setOnItemLongClickListener { _, _, pos, _ -> copyEntry(entries[pos]); true }
         }
-        root.addView(header); root.addView(buttons); root.addView(pathView)
+        val buttonScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            addView(buttons, HorizontalScrollView.LayoutParams(-2, -2))
+        }
+        root.addView(header); root.addView(buttonScroll, LinearLayout.LayoutParams(-1, -2)); root.addView(pathView)
         root.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
 
@@ -123,6 +128,15 @@ class MainActivity : Activity() {
 
         setStatus(I18n.t("hint"))
         if (DiscSession.kind != DiscKind.UNKNOWN || DiscSession.fs != null) { applyDisc(); } else if (USB_ATTACHED == intent?.action) mountFirstDrive()
+    }
+
+
+    override fun onResume() {
+        super.onResume()
+        if (PlayerActivity.ejectRequestedAfterClose) {
+            PlayerActivity.ejectRequestedAfterClose = false
+            eject()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

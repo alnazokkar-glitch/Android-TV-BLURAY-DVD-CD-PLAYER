@@ -150,6 +150,7 @@ object I18n {
         "ui_video" to arrayOf("Video / HDR", "Vidéo / HDR", "Video / HDR", "映像 / HDR", "Vídeo / HDR", "Video / HDR", "Video / HDR", "Vídeo / HDR", "영상 / HDR", "Видео / HDR", "Vídeo / HDR"),
         "ui_speed" to arrayOf("Speed", "Vitesse", "Tempo", "速度", "Velocidad", "Velocità", "Snelheid", "Velocidade", "속도", "Скорость", "Velocitat"),
         "ui_info" to arrayOf("Info", "Infos", "Info", "情報", "Info", "Info", "Info", "Info", "정보", "Инфо", "Info"),
+        "ui_stop" to arrayOf("Stop", "Arrêter", "Stopp", "停止", "Detener", "Stop", "Stoppen", "Parar", "정지", "Стоп", "Atura"),
         "ui_close" to arrayOf("Close", "Fermer", "Schließen", "閉じる", "Cerrar", "Chiudi", "Sluiten", "Fechar", "닫기", "Закрыть", "Tanca"),
         "m_audio_title" to arrayOf("Audio track", "Piste audio", "Audiospur", "音声トラック", "Pista de audio", "Traccia audio", "Audiospoor", "Faixa de áudio", "오디오 트랙", "Звуковая дорожка", "Pista d'àudio"),
         "m_subs_title" to arrayOf("Subtitles", "Sous-titres", "Untertitel", "字幕", "Subtítulos", "Sottotitoli", "Ondertitels", "Legendas", "자막", "Субтитры", "Subtítols"),

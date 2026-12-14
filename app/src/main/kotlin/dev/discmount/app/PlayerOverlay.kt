@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -25,11 +26,37 @@ class SeekView(ctx: Context) : View(ctx) {
     var pos = 0L
     var len = 0L
     var onKey: ((Int, KeyEvent) -> Boolean)? = null
+    var onTouchSeek: ((Float, Boolean) -> Unit)? = null
     private val d = resources.displayMetrics.density
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
 
-    init { isFocusable = true; isClickable = true }
+    init {
+        isFocusable = true
+        isClickable = true
+        isFocusableInTouchMode = true
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE,
+            android.view.MotionEvent.ACTION_UP -> {
+                val pad = 8 * d
+                val fraction = ((event.x - pad) / (width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                onTouchSeek?.invoke(fraction, event.actionMasked == android.view.MotionEvent.ACTION_UP)
+                if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) requestFocus()
+                if (event.actionMasked == android.view.MotionEvent.ACTION_UP) performClick()
+                return true
+            }
+            android.view.MotionEvent.ACTION_CANCEL -> return true
+        }
+        return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
 
     override fun onMeasure(w: Int, h: Int) = setMeasuredDimension(MeasureSpec.getSize(w), (30 * d).toInt())
 
@@ -79,6 +106,8 @@ class PlayerOverlay(private val act: Activity, private val root: FrameLayout, pr
         fun openVideo()
         fun openSpeed()
         fun openInfo()
+        fun stopPlayback()
+        fun ejectDisc()
     }
 
     class Item(val label: String, val selected: Boolean = false, val enabled: Boolean = true, val action: () -> Unit)
@@ -160,6 +189,16 @@ class PlayerOverlay(private val act: Activity, private val root: FrameLayout, pr
         line.addView(total, LinearLayout.LayoutParams(-2, -2))
         panel.addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
 
+        seek.onTouchSeek = { fraction, finished ->
+            val len = host.length()
+            if (len > 0) {
+                pending = (len * fraction).toLong().coerceIn(0, len)
+                refresh()
+                ui.removeCallbacks(commitRun)
+                if (finished) ui.post(commitRun)
+                touch()
+            }
+        }
         seek.onKey = { code, ev ->
             when (code) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> { seekKey(-1, ev.repeatCount); true }
@@ -185,7 +224,14 @@ class PlayerOverlay(private val act: Activity, private val root: FrameLayout, pr
         add(pill(I18n.t("ui_video")) { host.openVideo() })
         add(pill(I18n.t("ui_speed")) { host.openSpeed() })
         add(pill(I18n.t("ui_info")) { host.openInfo() })
-        panel.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        add(pill(I18n.t("ui_stop")) { host.stopPlayback() })
+        add(pill(I18n.t("eject")) { host.ejectDisc() }, 0)
+        val buttonScroll = HorizontalScrollView(act).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            addView(row, HorizontalScrollView.LayoutParams(-2, -2))
+        }
+        panel.addView(buttonScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
 
         // Menú lateral
         menuBox.orientation = LinearLayout.VERTICAL
