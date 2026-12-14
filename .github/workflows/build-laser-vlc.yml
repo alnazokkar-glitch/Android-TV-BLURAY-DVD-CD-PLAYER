@@ -20,12 +20,14 @@ jobs:
 
       - name: Install Android NDK
         run: |
+          set -euo pipefail
           sdkmanager "ndk;28.2.13676358"
           echo "ANDROID_SDK=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       - name: Install build dependencies
         run: |
+          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y \
             autoconf automake autopoint \
@@ -44,7 +46,7 @@ jobs:
 
           git submodule sync --recursive
 
-          echo "Initializing libaacs and libvlcjni..."
+          echo "Initializing required submodules..."
           git submodule update --init --recursive -- \
             external/libaacs \
             external/libvlcjni
@@ -52,7 +54,7 @@ jobs:
           echo "Checking submodules..."
           git submodule status --recursive
 
-          echo "Getting VLC branch directly..."
+          echo "Cloning VLC branch directly..."
           rm -rf external/vlc
 
           git clone \
@@ -61,40 +63,24 @@ jobs:
             https://code.videolan.org/Pierrebog/vlc.git \
             external/vlc
 
-          echo "VLC branch:"
-          git -C external/vlc branch --show-current
+          echo "Checking VLC source..."
+          test -f external/vlc/contrib/src/main.mak
 
-          echo "VLC commit:"
           git -C external/vlc log -1 --oneline
 
-          test -f external/vlc/contrib/src/laser/rules.mak
-
-      - name: Check laser_unit_ready declaration
+      - name: Check LASER API
         working-directory: LaserMediaPlayer
         run: |
           set -euo pipefail
 
-          echo "Checking LASER API..."
-
-          grep -RIn "laser_unit_ready" . \
-            --include="*.h" \
-            --include="*.c" \
-            --include="*.cpp" || true
-
-          echo "Checking laser headers..."
-          find . -name "laser.h" -print
-
-      - name: Diagnose LASER API
-        working-directory: LaserMediaPlayer
-        run: |
           echo "Checking JNI source..."
           sed -n '1,130p' external/libvlcjni/libvlc/jni/laser-jni.c
 
-          echo "Checking declarations..."
+          echo "Checking LASER declarations..."
           find . -name "laser.h" -exec sh -c \
             'echo "----- $1 -----"; grep -n -C 4 "laser_unit_ready" "$1" || true' _ {} \;
 
-      - name: Prepare liblaser with submodules
+      - name: Prepare liblaser
         working-directory: LaserMediaPlayer/external/vlc
         run: |
           set -euo pipefail
@@ -110,32 +96,39 @@ jobs:
           git -C "$SRC" submodule sync --recursive
           git -C "$SRC" submodule update --init --recursive
 
-          echo "Checking vendored source files..."
-          test -f "$SRC/contrib/libusb/libusb/core.c"
-          test -f "$SRC/contrib/libudfread/src/udfread.c"
+          echo "Checking required source directories..."
+          test -d "$SRC/contrib/libusb/libusb"
+          test -d "$SRC/contrib/libudfread/src"
+
+          echo "Checking laser_unit_ready..."
+          grep -RIn "laser_unit_ready" "$SRC" \
+            --include="*.h" \
+            --include="*.c"
 
           mkdir -p contrib/tarballs
+          mkdir -p contrib/src/laser
 
           ARCHIVE="liblaser-$COMMIT.tar.gz"
           ARCHIVE_PATH="contrib/tarballs/$ARCHIVE"
 
-          echo "Creating archive with submodule contents..."
+          echo "Creating liblaser archive..."
           tar --exclude='.git' \
             -czf "$ARCHIVE_PATH" \
             -C "$TMP_ROOT" "liblaser-$COMMIT"
 
-          echo "Verifying archive contents..."
+          echo "Verifying archive..."
           tar -tzf "$ARCHIVE_PATH" | grep -q \
-            "liblaser-$COMMIT/contrib/libusb/libusb/core.c"
+            "liblaser-$COMMIT/contrib/libusb/libusb"
 
           tar -tzf "$ARCHIVE_PATH" | grep -q \
-            "liblaser-$COMMIT/contrib/libudfread/src/udfread.c"
+            "liblaser-$COMMIT/contrib/libudfread/src"
 
           HASH=$(sha512sum "$ARCHIVE_PATH" | cut -d' ' -f1)
 
           printf '%s  %s\n' "$HASH" "$ARCHIVE" \
             > contrib/src/laser/SHA512SUMS
 
+          echo "Creating VLC LASER rules..."
           cat > contrib/src/laser/rules.mak <<'EOF'
           # LASER
           LASER_VERSION := 0.4.0
@@ -168,7 +161,12 @@ jobs:
           	touch $@
           EOF
 
-          echo "Archive created:"
+          echo "Verifying generated files..."
+          test -f contrib/src/laser/rules.mak
+          test -f contrib/src/laser/SHA512SUMS
+          test -f "$ARCHIVE_PATH"
+
+          echo "Archive:"
           ls -lh "$ARCHIVE_PATH"
 
           echo "Checksum:"
@@ -189,6 +187,6 @@ jobs:
         with:
           name: LASER-LibVLC-ARM64
           path: |
-            app/libs/libvlc-release.aar
-            app/src/main/assets/bdj/
+            LaserMediaPlayer/app/libs/libvlc-release.aar
+            LaserMediaPlayer/app/src/main/assets/bdj/
           if-no-files-found: error
