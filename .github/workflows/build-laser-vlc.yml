@@ -37,14 +37,36 @@ jobs:
 
       - name: Clone LASER Media Player
         run: |
+          set -euo pipefail
+
           git clone https://github.com/liblaser/LaserMediaPlayer.git
           cd LaserMediaPlayer
 
+          echo "Initializing the pinned submodules..."
           git submodule sync --recursive
-          git submodule update --init --recursive
 
-          echo "Submodule versions:"
-          git submodule status --recursive
+          git submodule update --init --recursive -- \
+            external/libaacs \
+            external/libvlcjni
+
+          echo "Cloning the compatible VLC branch..."
+          rm -rf external/vlc
+
+          git clone \
+            --branch laser-media-player \
+            --single-branch \
+            https://code.videolan.org/Pierrebog/vlc.git \
+            external/vlc
+
+          echo "VLC branch and commit:"
+          git -C external/vlc branch --show-current
+          git -C external/vlc log -1 --oneline
+
+          echo "Checking required source directories..."
+          test -d external/vlc/contrib/src/laser
+          test -f external/vlc/contrib/src/laser/rules.make
+
+          echo "Submodule preparation completed."
 
       - name: Check laser_unit_ready declaration
         working-directory: LaserMediaPlayer
@@ -115,7 +137,6 @@ jobs:
           PKGS += laser
           endif
           endif
-
           ifeq ($(call need_pkg,"liblaser >= 0.4.0"),)
           PKGS_FOUND += laser
           endif
