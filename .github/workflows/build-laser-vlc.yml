@@ -41,7 +41,12 @@ jobs:
           cd LaserMediaPlayer
 
           git submodule sync --recursive
-          git submodule update --init --recursive
+
+          if ! git submodule update --init --recursive; then
+            echo "Pinned submodule commit unavailable."
+            echo "Trying remote submodule branches..."
+            git submodule update --init --remote --recursive
+          fi
 
           echo "Submodule versions:"
           git submodule status --recursive
