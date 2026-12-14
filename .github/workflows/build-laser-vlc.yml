@@ -36,17 +36,9 @@ jobs:
             "build-tools;36.0.0" \
             "ndk;28.2.13676358"
 
-      - name: Clone LASER project
+            - name: Clone LASER project
         run: |
-          git clone  \cd LaserMediaPlayer
-git submodule update --init --remote
-cd ..
-            https://github.com/liblaser/LaserMediaPlayer.git \
-            LaserMediaPlayer
-
-      - name: Build LibVLC
-        working-directory: LaserMediaPlayer
-        run: |
+          git clone https://github.com/liblaser/LaserMediaPlayer.git
           export ANDROID_NDK="$ANDROID_HOME/ndk/28.2.13676358"
           chmod +x external/build-libvlc.sh
           external/build-libvlc.sh -a arm64
