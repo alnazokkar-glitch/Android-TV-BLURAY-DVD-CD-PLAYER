@@ -28,7 +28,7 @@ jobs:
             patch protobuf-compiler subversion wget
 
       - name: Set up Android SDK
-        uses:  uses: android-actions/setup-android@v4
+        uses:  android-actions/setup-android@v4
 
       - name: Install Android NDK
         run: |
